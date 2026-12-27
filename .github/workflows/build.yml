@@ -1,0 +1,34 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: |
+          unzip -o aplikacja.zip
+          sed -i 's/^android.archs.*/android.archs = arm64-v8a/' buildozer.spec
+          sudo apt-get update
+          sudo apt-get install -y zip autoconf automake libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
+          pip install buildozer "cython<3.1"
+          yes | buildozer android debug || true
+          SDK=$HOME/.buildozer/android/platform/android-sdk
+          SM=$(find $SDK -name sdkmanager -type f | head -1)
+          yes | bash $SM --sdk_root=$SDK --licenses || true
+          yes | bash $SM --sdk_root=$SDK "build-tools;35.0.0" "platform-tools"
+          F=$(find .buildozer -path "*/pythonforandroid/build.py" | head -1)
+          [ -n "$F" ] || { yes | buildozer android debug || true; F=$(find .buildozer -path "*/pythonforandroid/build.py" | head -1); }
+          sed -i 's/pip install -U pip/true/' "$F"
+          rm -rf .buildozer/android/platform/build-*/build/venv
+          yes | buildozer android debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: bin/*.apk
