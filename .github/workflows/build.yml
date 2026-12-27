@@ -17,6 +17,7 @@ jobs:
           sed -i 's/^android.archs.*/android.archs = arm64-v8a/' buildozer.spec
           sed -i 's/^log_level.*/log_level = 1/' buildozer.spec
           sed -i '/^\[app\]/a p4a.branch = v2024.01.21' buildozer.spec
+          sed -i '/^\[app\]/a android.api = 35' buildozer.spec
           sudo apt-get update
           sudo apt-get install -y zip autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
           pip install buildozer "cython==0.29.36" setuptools
